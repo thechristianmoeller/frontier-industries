@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Frontier Industries — Asterion System</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script>
+      // ES modules cannot be imported from file:// (browsers block it). Say so
+      // plainly instead of showing a black page.
+      if (location.protocol === 'file:') {
+        document.documentElement.classList.add('file-protocol');
+      }
+      window.__FS_ERRORS = [];
+      window.addEventListener('error', (event) => {
+        window.__FS_ERRORS.push(String(event.message || event.error || 'error'));
+        const probe = document.getElementById('probe');
+        if (probe) probe.textContent = 'ERROR ' + window.__FS_ERRORS.join(' | ');
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        window.__FS_ERRORS.push(String(event.reason));
+      });
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Frontier Industries viewport"></canvas>
+      <div id="vignette"></div>
+      <div id="scan"></div>
+
+      <div id="file-warning">
+        <h2>RUN FROM THE LOCAL SERVER</h2>
+        <p>
+          This build is a native ES-module page, and browsers refuse module imports
+          from <code>file://</code>. From this directory run:
+        </p>
+        <pre>python3 serve.py</pre>
+        <p>then open <code>http://localhost:8080/</code>.</p>
+      </div>
+
+      <div id="hud" class="hidden">
+        <section class="panel panel-loc">
+          <div class="kicker">ASTERION SYSTEM</div>
+          <div class="big" id="loc-main">THE BELT</div>
+          <div class="sub" id="loc-sub">PORT HAVEN · APPROACH LANE</div>
+          <div class="mode-line"><span id="hud-mode">FLIGHT</span><span class="dim" id="hud-clock">T+00:00</span></div>
+        </section>
+
+        <section class="panel panel-status">
+          <div class="row"><span>CREDITS</span><b id="hud-credits">800</b></div>
+          <div class="row"><span>STATION DEMAND</span><b id="hud-demand">+0%</b></div>
+          <div class="row"><span>LICENCE</span><b id="hud-tier">INDEPENDENT MINER</b></div>
+          <div class="sub" id="hud-tier-hint">Leased craft, no berths</div>
+        </section>
+
+        <section class="panel panel-hold">
+          <header>SHIP HOLD <span class="dim" id="hud-hold-count"></span></header>
+          <div class="bar"><i id="hud-hold-bar"></i></div>
+          <div class="sub" id="hud-hold-vol">0.0 / 60 m³</div>
+          <ul id="hud-hold-list"></ul>
+        </section>
+
+        <section class="panel panel-flight">
+          <div class="row"><span>VELOCITY</span><b id="hud-speed">0 m/s</b></div>
+          <div class="label-row"><span class="label">MINING LASER POWER</span><span class="pct" id="hud-energy-pct">100%</span></div>
+          <div class="bar"><i id="hud-energy-bar"></i></div>
+          <div class="row"><span>TARGET</span><b id="hud-target">none</b></div>
+          <div class="sub" id="hud-target-detail"></div>
+          <div id="hud-jobs"></div>
+        </section>
+
+        <div id="hud-reticle">
+          <span class="tick t"></span><span class="tick r"></span>
+          <span class="tick b"></span><span class="tick l"></span>
+          <span class="dot"></span>
+        </div>
+
+        <div id="hud-prompt"></div>
+        <div id="hud-toast"></div>
+        <div id="hud-legend">
+          <span><b>W/S</b> throttle</span><span><b>A/D</b> strafe</span>
+          <span><b>SPACE/CTRL</b> lift</span><span><b>Q/E</b> roll</span>
+          <span><b>SHIFT</b> boost</span><span><b>MOUSE</b> pitch/yaw</span>
+          <span><b>Y</b> camera</span><span><b>LMB</b> mine</span>
+          <span><b>F</b> dock</span><span><b>TAB</b> menu</span>
+        </div>
+      </div>
+
+      <div id="title" class="screen">
+        <div class="title-wrap">
+          <div class="title-kicker">SUBBINS LLC · ASTERION SYSTEM · 2487</div>
+          <h1>FRONTIER<br />INDUSTRIES</h1>
+          <div class="title-rule"></div>
+          <p class="title-blurb">
+            You are an independent miner with a leased craft, 800 credits and no
+            name to trade on. Work the belt, sell at Port Haven, and build the
+            station out one berth at a time.
+          </p>
+          <ul id="title-list" class="menu-list"></ul>
+          <div class="title-controls">
+            <span class="kbd"><b>W/S</b> select</span><span class="kbd"><b>ENTER</b> confirm</span>
+            <span class="kbd"><b>1</b> continue</span><span class="kbd"><b>2</b> new career</span>
+            <span class="tap">tap a career to begin</span>
+          </div>
+          <div class="title-save dim" id="title-save"></div>
+        </div>
+      </div>
+
+      <div id="menu" class="screen hidden">
+        <div class="menu-wrap">
+          <div class="menu-head">
+            <div class="menu-kicker" id="menu-kicker">PORT HAVEN</div>
+            <h2 id="menu-title">DOCKING BAY 3</h2>
+          </div>
+          <ul id="menu-list" class="menu-list"></ul>
+          <div class="menu-detail" id="menu-detail"></div>
+          <div class="menu-foot" id="menu-foot">
+            <span class="kbd"><b>W/S</b> select</span><span class="kbd"><b>ENTER</b> confirm</span>
+            <span class="kbd"><b>ESC</b> back</span>
+            <span class="tap">tap an option</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="touch" class="hidden">
+        <button data-act="menu" class="tbtn tbtn-top">MENU</button>
+        <button data-act="view" class="tbtn tbtn-top tbtn-view">VIEW</button>
+        <button data-act="dock" class="tbtn tbtn-top tbtn-dock">DOCK</button>
+        <button data-act="boost" class="tbtn tbtn-boost">BOOST</button>
+        <button data-act="liftUp" class="tbtn tbtn-lift">LIFT<small>up</small></button>
+        <button data-act="liftDown" class="tbtn tbtn-drop">LIFT<small>down</small></button>
+        <div id="stick"><div id="stick-knob"></div></div>
+        <button data-act="fire" class="tbtn tbtn-fire">MINE</button>
+      </div>
+
+      <div id="pointer-hint" class="hidden">CLICK TO CAPTURE MOUSE · ESC RELEASES</div>
+      <div id="fatal" class="hidden"></div>
+      <pre id="probe" hidden></pre>
+    </div>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
